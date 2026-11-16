@@ -8,7 +8,10 @@
           "incus-admin"
           "wheel"
         ];
-        # Provision ~/.ssh/authorized_keys on the host, not in the Nix store.
+
+        openssh.authorizedKeys.keys = [
+          "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBptV0OoHkw9GkXw5pyuO7lWtXjvEnpbjPtaeIZUtOWX albertjuliotheodorus@gmail.com"
+        ];
       };
 
       security.sudo.wheelNeedsPassword = false;
