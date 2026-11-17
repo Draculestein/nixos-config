@@ -13,7 +13,21 @@
     services.xserver.videoDrivers = [ "amdgpu" "nvidia" ];
 
     hardware.nvidia = {
-      package = config.boot.kernelPackages.nvidiaPackages.stable;
+      # NVIDIA staff fix for the nvidia-modeset hang in nvDIFRPrefetchSurfaces
+      # (desktop freezes after a display blanks or wakes). Not in any released
+      # driver yet (595.112.07, 615.78.08, 620.70.06):
+      # https://github.com/NVIDIA/open-gpu-kernel-modules/issues/1289
+      # Remove this once a release includes it. See docs/nvidia-difr-hang-research.md.
+      package =
+        let
+          stable = config.boot.kernelPackages.nvidiaPackages.stable;
+        in
+        stable
+        // {
+          open = stable.open.overrideAttrs (old: {
+            patches = (old.patches or [ ]) ++ [ ./patches/nvkms-hs-alloc-before-lut-surfaces.patch ];
+          });
+        };
       modesetting.enable = true;
       nvidiaSettings = true;
 
