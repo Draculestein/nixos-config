@@ -11,6 +11,7 @@
       den.aspects.direnv
       den.aspects.gh
       den.aspects.lazygit
+      den.aspects.herdr
     ];
 
     nixos = {
