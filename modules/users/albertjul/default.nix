@@ -19,6 +19,7 @@
       den.aspects.distrobox
       den.aspects.ssh
       den.aspects.neovim
+      den.aspects.orca-slicer
 
       # Desktop/WM
       den.aspects.niri
@@ -134,7 +135,6 @@
         zoom-us
         awakened-poe-trade
         winboat
-        orca-slicer
         # freecad
       ];
 
