@@ -19,6 +19,7 @@
           config.source = "zroot/incus";
         };
       };
+      microvm.guests = [ den.hosts.x86_64-linux.dns ];
       users.albertjul = {
         aspect = den.aspects.heimdall-admin;
         classes = [ "user" ];
@@ -31,7 +32,7 @@
       intoAttr = [ ]; # built by heimdall, not a nixosConfiguration
       settings = {
         microvm-guest = {
-          bridge = "opnsense-lan";
+          bridge = "br-lan";
           vlan = 50;
           address = "10.0.50.53";
           gateway = "10.0.50.1";

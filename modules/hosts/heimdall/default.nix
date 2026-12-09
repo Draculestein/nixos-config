@@ -1,4 +1,9 @@
 { den, inputs, ... }:
+let
+  # LAN trunk VLANs: 10 DMZ, 20 USER, 30 IOT, 40 GUEST, 50 SERVERS.
+  # Must match the OPNsense profile's `lan` vlan.tagged (edit that with the VM stopped).
+  lanVlans = [ 10 20 30 40 50 ];
+in
 {
 
   # Den owns host instantiation; deploy the resulting stable NixOS configuration.
@@ -20,6 +25,13 @@
       den.aspects.openssh-server
       den.aspects.incus
     ];
+
+    # Guests (e.g. the Technitium microVM) may join br-lan as VLAN access ports.
+    bridges = {
+      name = "br-lan";
+      unit = "systemd-networkd.service";
+      vlans = lanVlans;
+    };
 
     nixos =
       { config
@@ -118,7 +130,7 @@
             # 30 IOT, 40 GUEST, 50 SERVERS. networkd sets exactly this list.
             bridgeVLANs = [
               { PVID = 1; EgressUntagged = 1; }
-            ] ++ map (vlan: { VLAN = vlan; }) [ 10 20 30 40 50 ];
+            ] ++ map (vlan: { VLAN = vlan; }) lanVlans;
           };
         };
         boot.kernel.sysctl."net.ipv6.conf.br-lan.disable_ipv6" = 1;
