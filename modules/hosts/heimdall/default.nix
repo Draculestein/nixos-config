@@ -67,20 +67,65 @@
         services.zfs.autoScrub.enable = true;
         networking.networkmanager.enable = true;
 
-        # Router ports belong to the manually managed OPNsense VM's Incus
-        # bridges; the host never configures addresses on them.
+        # Router ports belong to the manually managed OPNsense VM; the host
+        # never configures addresses on them. WAN stays on the Incus bridge
+        # `opnsense-wan`; the LAN trunk is the networkd bridge `br-lan` below.
         networking.networkmanager.unmanaged = [
           "interface-name:enp6s0"
           "interface-name:enp5s0"
+          "interface-name:br-lan"
         ];
         networking.interfaces.enp6s0.useDHCP = false;
         networking.interfaces.enp5s0.useDHCP = false;
         boot.kernel.sysctl."net.ipv6.conf.enp6s0.disable_ipv6" = 1;
         boot.kernel.sysctl."net.ipv6.conf.enp5s0.disable_ipv6" = 1;
 
+        # LAN trunk bridge for OPNsense. Incus attaches the VM with
+        # `nictype: bridged, parent: br-lan` and allows its `vlan.tagged`
+        # VLANs on the tap; the uplink's VLANs are declared here so they
+        # survive reboots. The VLAN list must match the profile's vlan.tagged.
+        systemd.network = {
+          enable = true;
+          # NetworkManager owns host connectivity (eno1); br-lan never comes "online".
+          wait-online.enable = false;
+          netdevs."10-br-lan" = {
+            netdevConfig = {
+              Name = "br-lan";
+              Kind = "bridge";
+            };
+            bridgeConfig = {
+              VLANFiltering = true;
+              DefaultPVID = 1;
+            };
+          };
+          networks."10-br-lan" = {
+            matchConfig.Name = "br-lan";
+            networkConfig = {
+              LinkLocalAddressing = "no";
+              IPv6AcceptRA = false;
+              ConfigureWithoutCarrier = true;
+            };
+            linkConfig.RequiredForOnline = "no";
+          };
+          networks."10-enp5s0" = {
+            matchConfig.Name = "enp5s0";
+            networkConfig = {
+              Bridge = "br-lan";
+              LinkLocalAddressing = "no";
+            };
+            linkConfig.RequiredForOnline = "no";
+            # Untagged base LAN (PVID 1) plus tagged 10 DMZ, 20 USER,
+            # 30 IOT, 40 GUEST. networkd sets exactly this list on the port.
+            bridgeVLANs = [
+              { PVID = 1; EgressUntagged = 1; }
+            ] ++ map (vlan: { VLAN = vlan; }) [ 10 20 30 40 ];
+          };
+        };
+        boot.kernel.sysctl."net.ipv6.conf.br-lan.disable_ipv6" = 1;
+
         # Bridged guest addresses intentionally have no routes on the host.
         networking.firewall.extraReversePathFilterRules = ''
-          iifname { "opnsense-wan", "opnsense-lan" } accept
+          iifname { "opnsense-wan", "br-lan" } accept
         '';
         networking.nftables.tables.opnsense-host-isolation = {
           family = "inet";
