@@ -12,6 +12,8 @@
           networking.hostName = "nixos-installer";
           networking.networkmanager.enable = true;
           hardware.enableRedistributableFirmware = true;
+          # Live root is the ISO image; silence the 26.11 default-change warning.
+          boot.zfs.forceImportRoot = false;
 
           # Public live-media password: nixos. Never reuse it on an installed host.
           users.users.nixos.initialHashedPassword = lib.mkForce
