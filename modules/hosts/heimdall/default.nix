@@ -115,13 +115,18 @@
             };
             linkConfig.RequiredForOnline = "no";
             # Untagged base LAN (PVID 1) plus tagged 10 DMZ, 20 USER,
-            # 30 IOT, 40 GUEST. networkd sets exactly this list on the port.
+            # 30 IOT, 40 GUEST, 50 SERVERS. networkd sets exactly this list.
             bridgeVLANs = [
               { PVID = 1; EgressUntagged = 1; }
-            ] ++ map (vlan: { VLAN = vlan; }) [ 10 20 30 40 ];
+            ] ++ map (vlan: { VLAN = vlan; }) [ 10 20 30 40 50 ];
           };
         };
         boot.kernel.sysctl."net.ipv6.conf.br-lan.disable_ipv6" = 1;
+        # incusd autostarts OPNsense; its `parent: br-lan` must already exist.
+        systemd.services.incus = {
+          wants = [ "sys-subsystem-net-devices-br\\x2dlan.device" ];
+          after = [ "sys-subsystem-net-devices-br\\x2dlan.device" ];
+        };
 
         # Bridged guest addresses intentionally have no routes on the host.
         networking.firewall.extraReversePathFilterRules = ''
