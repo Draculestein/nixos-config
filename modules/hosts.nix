@@ -18,14 +18,7 @@
           driver = "zfs";
           config.source = "zroot/incus";
         };
-        opnsense = {
-          wanInterface = "enp6s0";
-          lanInterface = "enp5s0";
-          # 10 DMZ, 20 USER, 30 IOT, 40 GUEST, 50 SERVERS.
-          lanVlans = [ 10 20 30 40 50 ];
-        };
       };
-      microvm.guests = [ den.hosts.x86_64-linux.dns ];
       users.albertjul = {
         aspect = den.aspects.heimdall-admin;
         classes = [ "user" ];
