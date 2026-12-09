@@ -141,6 +141,9 @@
             "sys-subsystem-net-devices-${lanInterface}.device"
           ];
           partOf = [ "incus.service" ];
+          # The router must survive deploys: apply changes at boot or by an
+          # explicit `systemctl restart opnsense-vm`, never on switch.
+          restartIfChanged = false;
           path = [ config.virtualisation.incus.package pkgs.iproute2 pkgs.jq ];
 
           script = ''
