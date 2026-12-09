@@ -52,10 +52,10 @@
     "config-secrets": {
       "flake": false,
       "locked": {
-        "lastModified": 1738099938,
-        "narHash": "sha256-YX4ttWMXms2fZouEwxC+QWVlxb1BtQKXwJrTUR52YEU=",
+        "lastModified": 1796837749,
+        "narHash": "sha256-OT05o1VapEfHyarJZq94n7Xy0b5cty4cBXrE/CHCrSE=",
         "ref": "main",
-        "rev": "c92dc16cef5f46a48ee93a6e9aca7cc2b6d20111",
+        "rev": "ca3006f293a0b313b5cc99675d33c8875e60ebaa",
         "shallow": true,
         "type": "git",
         "url": "ssh://git@github.com/Draculestein/nixos-secrets.git"
@@ -608,16 +608,16 @@
     },
     "nixpkgs-stable_2": {
       "locked": {
-        "lastModified": 1796369363,
-        "narHash": "sha256-ZFSdGT2a6iMRkmZY7tVc6Tuxuh2+udijk/COzwU+9Uo=",
+        "lastModified": 1796465000,
+        "narHash": "sha256-XLk/3XG8HewsCup96zvoSelliDgIY5J/uQJTBHFRLLk=",
         "owner": "nixos",
         "repo": "nixpkgs",
-        "rev": "64ac961a07ffd23b52f06ae9f6e6fc84dad7906e",
+        "rev": "c8885d2a398f53541d10ffc942829889bb43c941",
         "type": "github"
       },
       "original": {
         "owner": "nixos",
-        "ref": "nixos-26.05",
+        "ref": "nixos-26.11",
         "repo": "nixpkgs",
         "type": "github"
       }

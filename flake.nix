@@ -52,7 +52,7 @@
     nix-amd-ai.url = "github:noamsto/nix-amd-ai";
     nixos-hardware.url = "github:NixOS/nixos-hardware/master";
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
-    nixpkgs-stable.url = "github:nixos/nixpkgs/nixos-26.05";
+    nixpkgs-stable.url = "github:nixos/nixpkgs/nixos-26.11";
     noctalia = {
       url = "github:noctalia-dev/noctalia-shell/v5.2.0";
       inputs.nixpkgs.follows = "nixpkgs";
