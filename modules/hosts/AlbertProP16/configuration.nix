@@ -25,7 +25,11 @@
       # extraModulePackages = with config.boot.kernelPackages; [ ddcci-driver ];
       kernelParams = [ "microcode.amd_sha_check=off" ];
       # MT7925 Wi-Fi: PCIe ASPM L1 substates cause heavy TX retries/loss.
-      extraModprobeConfig = "options mt7925e disable_aspm=1";
+      # Regdom unset (country 00) is conservative on 5 GHz TX; pin to US.
+      extraModprobeConfig = ''
+        options mt7925e disable_aspm=1
+        options cfg80211 ieee80211_regdom=US
+      '';
 
     };
 
@@ -37,6 +41,7 @@
     hardware.enableRedistributableFirmware = true;
     hardware.enableAllFirmware = true;
     hardware.sensor.iio.enable = true;
+    hardware.wirelessRegulatoryDatabase = true;
 
     # services.ddccontrol.enable = true;
     # services.udev.extraRules = ''
