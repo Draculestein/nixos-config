@@ -52,10 +52,10 @@
     "config-secrets": {
       "flake": false,
       "locked": {
-        "lastModified": 1796837749,
-        "narHash": "sha256-OT05o1VapEfHyarJZq94n7Xy0b5cty4cBXrE/CHCrSE=",
+        "lastModified": 1797204393,
+        "narHash": "sha256-oSQqYuJXCQoM2tzX1aP2n2szotN2wBj8KT7Qb47O+gw=",
         "ref": "main",
-        "rev": "ca3006f293a0b313b5cc99675d33c8875e60ebaa",
+        "rev": "2bf9fe1a2e6369632c5ae1da1fbfa990b03d248a",
         "shallow": true,
         "type": "git",
         "url": "ssh://git@github.com/Draculestein/nixos-secrets.git"

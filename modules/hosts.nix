@@ -15,12 +15,9 @@
       category = [ "server" ];
       instantiate = inputs.nixpkgs-stable.lib.nixosSystem;
       home-manager.module = inputs.home-manager-stable.nixosModules.home-manager;
-      settings = {
-        incus.storagePool = {
-          driver = "zfs";
-          config.source = "zroot/incus";
-        };
-        zabbix-agent.pskFile = "/run/secrets/zabbix/psk-heimdall";
+      settings.incus.storagePool = {
+        driver = "zfs";
+        config.source = "zroot/incus";
       };
       microvm.guests = [
         den.hosts.x86_64-linux.dns
@@ -49,8 +46,11 @@
           varSize = 20480;
         };
         # Monitors itself over loopback, matching the frontend's default
-        # "Zabbix server" host (agent interface 127.0.0.1).
-        zabbix-agent.server = "127.0.0.1";
+        # "Zabbix server" host (agent interface 127.0.0.1); no PSK needed.
+        zabbix-agent = {
+          server = "127.0.0.1";
+          psk = false;
+        };
       };
     };
 
