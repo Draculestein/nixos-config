@@ -22,7 +22,6 @@ in
   den.aspects.heimdall = {
     includes = [
       den._.hostname
-      den.aspects.openssh-server
       den.aspects.incus
     ];
 
