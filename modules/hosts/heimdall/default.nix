@@ -23,6 +23,7 @@ in
     includes = [
       den._.hostname
       den.aspects.incus
+      den.aspects.secrets
     ];
 
     # Guests (e.g. the Technitium microVM) may join br-lan as VLAN access ports.
@@ -77,6 +78,9 @@ in
         networking.hostId = "8425e349";
         services.zfs.autoScrub.enable = true;
         networking.networkmanager.enable = true;
+
+        # Zabbix agent PSK; root-owned, the agent reads it via LoadCredential.
+        sops.secrets."zabbix/psk-heimdall" = { };
 
         # Router ports belong to the manually managed OPNsense VM; the host
         # never configures addresses on them. WAN stays on the Incus bridge

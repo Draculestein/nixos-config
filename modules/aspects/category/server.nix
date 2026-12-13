@@ -4,6 +4,7 @@
   den.aspects.category.provides.server = {
     includes = [
       den.aspects.openssh-server
+      den.aspects.zabbix-agent
     ];
   };
 }
