@@ -7,6 +7,9 @@
       den.aspects.technitium
     ];
 
-    nixos.system.stateVersion = "26.05";
+    nixos = {
+      system.stateVersion = "26.05";
+      time.timeZone = "America/Denver";
+    };
   };
 }

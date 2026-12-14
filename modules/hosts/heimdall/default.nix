@@ -68,6 +68,7 @@ in
         };
 
         nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
+        time.timeZone = "America/Denver";
 
         hardware.enableRedistributableFirmware = true;
         nix.settings.experimental-features = [ "nix-command" "flakes" ];
