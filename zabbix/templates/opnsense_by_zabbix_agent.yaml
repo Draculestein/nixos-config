@@ -1,0 +1,1247 @@
+zabbix_export:
+  version: '7.0'
+  template_groups:
+    - uuid: 4b1c38da05ac488aadad9990073509be
+      name: 'Templates/Network devices'
+  templates:
+    - uuid: 13dc2a5d21e340989ed045650474c713
+      template: 'OPNsense by Zabbix agent'
+      name: 'OPNsense by Zabbix agent'
+      description: |
+        OPNsense firewall internals via Zabbix agent (os-zabbix7-agent). Link next to "FreeBSD by Zabbix agent",
+        which covers CPU, memory, filesystems and interface traffic.
+
+        Requires these UserParameters on the agent (Services > Zabbix Agent), with sudo root permission enabled:
+          opnsense.ifconfig     /sbin/ifconfig -a
+          opnsense.pf.info      /usr/local/bin/sudo -n /sbin/pfctl -vsi && /usr/local/bin/sudo -n /sbin/pfctl -sm
+          opnsense.pf.ifstats   /usr/local/bin/sudo -n /sbin/pfctl -vvsI
+          opnsense.ps           /usr/local/bin/sudo -n /bin/ps -ax -o comm= -o args=
+      groups:
+        - name: 'Templates/Network devices'
+      items:
+        - uuid: c5e96c4ae9704331b65a41743a56fda7
+          name: 'Get ifconfig'
+          key: opnsense.ifconfig
+          history: '0'
+          value_type: TEXT
+          trends: '0'
+          description: 'Interface descriptions and link state, parsed to JSON. Master item for interface discovery.'
+          preprocessing:
+            - type: JAVASCRIPT
+              parameters:
+                - |
+                  var out = {}, cur = null, lines = value.split('\n');
+                  for (var i = 0; i < lines.length; i++) {
+                      var l = lines[i], m = l.match(/^([A-Za-z0-9_.]+): flags=/);
+                      if (m) { cur = out[m[1]] = { descr: '' }; continue; }
+                      if (cur === null) continue;
+                      if ((m = l.match(/^\s+description: (.*)$/))) cur.descr = m[1];
+                      else if ((m = l.match(/^\s+status: (.*)$/))) cur.status = m[1] === 'active' ? 1 : 0;
+                  }
+                  if (cur === null) throw 'no interfaces in ifconfig output: ' + value.substring(0, 200);
+                  return JSON.stringify(out);
+          tags:
+            - tag: component
+              value: raw
+        - uuid: c14d086969164a9aa51156722aa49561
+          name: 'Get pf info'
+          key: opnsense.pf.info
+          history: '0'
+          value_type: TEXT
+          trends: '0'
+          description: 'pfctl -si and -sm, parsed to JSON.'
+          preprocessing:
+            - type: JAVASCRIPT
+              parameters:
+                - |
+                  var out = { counters: {}, limits: {} }, sect = '', lines = value.split('\n'), m;
+                  for (var i = 0; i < lines.length; i++) {
+                      var l = lines[i];
+                      if ((m = l.match(/^Status: (\w+)/))) { out.status = m[1] === 'Enabled' ? 1 : 0; continue; }
+                      if ((m = l.match(/^(\S+)\s+hard limit\s+(\d+)/))) { out.limits[m[1]] = parseInt(m[2], 10); continue; }
+                      if (/^\S/.test(l)) { sect = l.replace(/\s{2,}.*$/, ''); continue; }
+                      if (!(m = l.match(/^\s+(\S(?:.*?\S)?)\s{2,}(\d+)/))) continue;
+                      var v = parseInt(m[2], 10);
+                      var k = m[1].replace(/ /g, '_');
+                      if (sect === 'State Table') (out.states = out.states || {})[k] = v;
+                      else if (sect === 'Source Tracking Table') (out.src = out.src || {})[k] = v;
+                      else if (sect === 'Counters') out.counters[m[1]] = v;
+                  }
+                  if (out.status === undefined) throw 'pfctl output not recognised (sudo?): ' + value.substring(0, 200);
+                  return JSON.stringify(out);
+          tags:
+            - tag: component
+              value: raw
+        - uuid: 04f529426e384cb892227f53927b814e
+          name: 'Get pf interface stats'
+          key: opnsense.pf.ifstats
+          history: '0'
+          value_type: TEXT
+          trends: '0'
+          description: 'pfctl -vvsI, per-interface pass/block counters (IPv4 + IPv6) parsed to JSON.'
+          preprocessing:
+            - type: JAVASCRIPT
+              parameters:
+                - |
+                  var out = {}, cur = null, lines = value.split('\n'), m;
+                  for (var i = 0; i < lines.length; i++) {
+                      var l = lines[i];
+                      if ((m = l.match(/^(\S+)\s*$/))) { cur = out[m[1]] = { in_pass_bytes: 0, in_block_pkts: 0, out_pass_bytes: 0, out_block_pkts: 0 }; continue; }
+                      if (cur === null) continue;
+                      if ((m = l.match(/^\s+(In|Out)[46]\/(Pass|Block):\s+\[ Packets: (\d+)\s+Bytes: (\d+)/))) {
+                          var dir = m[1].toLowerCase();
+                          if (m[2] === 'Pass') cur[dir + '_pass_bytes'] += parseInt(m[4], 10);
+                          else cur[dir + '_block_pkts'] += parseInt(m[3], 10);
+                      }
+                  }
+                  if (cur === null) throw 'pfctl output not recognised (sudo?): ' + value.substring(0, 200);
+                  return JSON.stringify(out);
+          tags:
+            - tag: component
+              value: raw
+        - uuid: 306fcdb5ccaf41d7b73e8c12dca5c685
+          name: 'Get process list'
+          key: opnsense.ps
+          history: '0'
+          value_type: TEXT
+          trends: '0'
+          description: 'ps -ax -o comm= -o args= via sudo (the agent user cannot see other users'' processes), counted per process name to JSON.'
+          preprocessing:
+            - type: JAVASCRIPT
+              parameters:
+                - |
+                  var out = { configd: 0 }, lines = value.split('\n'), n = 0;
+                  for (var i = 0; i < lines.length; i++) {
+                      var m = lines[i].match(/^\s*(\S+)\s*(.*)$/);
+                      if (!m) continue;
+                      n++;
+                      out[m[1]] = (out[m[1]] || 0) + 1;
+                      if (/\/configd\.py(\s|$)/.test(m[2])) out.configd++;
+                  }
+                  if (n < 3) throw 'ps output not recognised (sudo?): ' + value.substring(0, 200);
+                  return JSON.stringify(out);
+          tags:
+            - tag: component
+              value: raw
+        - uuid: 59cdf3a623ea42b2a86f7df8173c5c50
+          name: 'pf: Status'
+          type: DEPENDENT
+          key: opnsense.pf.status
+          delay: '0'
+          valuemap:
+            name: 'OPNsense pf status'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.status
+          master_item:
+            key: opnsense.pf.info
+          tags:
+            - tag: component
+              value: pf
+          triggers:
+            - uuid: 14341e7a03384d6985cb025d1d1efe9f
+              expression: 'last(/OPNsense by Zabbix agent/opnsense.pf.status)<>1'
+              name: 'OPNsense: Packet filter is disabled'
+              priority: HIGH
+              tags:
+                - tag: scope
+                  value: security
+            - uuid: feb1f06eb7524ed09787b117ea162091
+              expression: 'nodata(/OPNsense by Zabbix agent/opnsense.pf.status,{$OPNSENSE.PF.NODATA})=1'
+              name: 'OPNsense: No pf data received'
+              priority: WARNING
+              description: 'The pf UserParameters return nothing usable: check that they exist and that sudo root permission is enabled on the agent.'
+              tags:
+                - tag: scope
+                  value: availability
+        - uuid: c8c1e9d39cf648babfd6d580c9281bca
+          name: 'pf: State table entries'
+          type: DEPENDENT
+          key: opnsense.pf.states.current
+          delay: '0'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.states.current_entries
+          master_item:
+            key: opnsense.pf.info
+          tags:
+            - tag: component
+              value: pf
+        - uuid: dc358821060d4a1dacd68ca7711ff021
+          name: 'pf: State table limit'
+          type: DEPENDENT
+          key: opnsense.pf.states.limit
+          delay: '0'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.limits.states
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 1h
+          master_item:
+            key: opnsense.pf.info
+          tags:
+            - tag: component
+              value: pf
+        - uuid: f8c7b383793b4cc8857181dfbd58cdd1
+          name: 'pf: State table utilization'
+          type: CALCULATED
+          key: opnsense.pf.states.pused
+          value_type: FLOAT
+          units: '%'
+          params: 'last(//opnsense.pf.states.current) * 100 / last(//opnsense.pf.states.limit)'
+          tags:
+            - tag: component
+              value: pf
+          triggers:
+            - uuid: 69cb214500b34b7990f8796e71435a42
+              expression: 'min(/OPNsense by Zabbix agent/opnsense.pf.states.pused,#3)>{$OPNSENSE.PF.STATES.UTIL.MAX}'
+              name: 'OPNsense: pf state table usage is high'
+              opdata: 'Used: {ITEM.LASTVALUE1}'
+              priority: WARNING
+              tags:
+                - tag: scope
+                  value: capacity
+        - uuid: 8ce45d7e5832457789d8a5cb4f275309
+          name: 'pf: State inserts per second'
+          type: DEPENDENT
+          key: opnsense.pf.states.inserts
+          delay: '0'
+          value_type: FLOAT
+          units: /s
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.states.inserts
+            - type: CHANGE_PER_SECOND
+              parameters:
+                - ''
+          master_item:
+            key: opnsense.pf.info
+          tags:
+            - tag: component
+              value: pf
+        - uuid: c906f34cd8a54635afebce67bfaaaf51
+          name: 'pf: Source tracking entries'
+          type: DEPENDENT
+          key: opnsense.pf.src.current
+          delay: '0'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.src.current_entries
+          master_item:
+            key: opnsense.pf.info
+          tags:
+            - tag: component
+              value: pf
+        - uuid: 8d6a30024cef42a09d1a7ea599049919
+          name: 'pf: Source tracking limit'
+          type: DEPENDENT
+          key: opnsense.pf.src.limit
+          delay: '0'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - "$.limits['src-nodes']"
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 1h
+          master_item:
+            key: opnsense.pf.info
+          tags:
+            - tag: component
+              value: pf
+        - uuid: 14f15c02678f4c258884a738123d40ef
+          name: 'pf: Source tracking utilization'
+          type: CALCULATED
+          key: opnsense.pf.src.pused
+          value_type: FLOAT
+          units: '%'
+          params: 'last(//opnsense.pf.src.current) * 100 / last(//opnsense.pf.src.limit)'
+          tags:
+            - tag: component
+              value: pf
+          triggers:
+            - uuid: cf42417037a548bd9a5d6afe0cd5f654
+              expression: 'min(/OPNsense by Zabbix agent/opnsense.pf.src.pused,#3)>{$OPNSENSE.PF.SRC.UTIL.MAX}'
+              name: 'OPNsense: pf source tracking table usage is high'
+              opdata: 'Used: {ITEM.LASTVALUE1}'
+              priority: WARNING
+              tags:
+                - tag: scope
+                  value: capacity
+        - uuid: 88afa4d1a88a408583ccbb3d3132740f
+          name: 'pf: Packets matching a rule'
+          type: DEPENDENT
+          key: 'opnsense.pf.counter[match]'
+          delay: '0'
+          value_type: FLOAT
+          units: pps
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - "$.counters['match']"
+            - type: CHANGE_PER_SECOND
+              parameters:
+                - ''
+          master_item:
+            key: opnsense.pf.info
+          tags:
+            - tag: component
+              value: pf
+        - uuid: 5eaf30f70eb84a6080b3914c5c1f8a40
+          name: 'pf: Packets with bad offset'
+          type: DEPENDENT
+          key: 'opnsense.pf.counter[bad-offset]'
+          delay: '0'
+          value_type: FLOAT
+          units: pps
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - "$.counters['bad-offset']"
+            - type: CHANGE_PER_SECOND
+              parameters:
+                - ''
+          master_item:
+            key: opnsense.pf.info
+          tags:
+            - tag: component
+              value: pf
+        - uuid: 7203112eaa13498dbf2310d5cad87da3
+          name: 'pf: Fragmented packets'
+          type: DEPENDENT
+          key: 'opnsense.pf.counter[fragment]'
+          delay: '0'
+          value_type: FLOAT
+          units: pps
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - "$.counters['fragment']"
+            - type: CHANGE_PER_SECOND
+              parameters:
+                - ''
+          master_item:
+            key: opnsense.pf.info
+          tags:
+            - tag: component
+              value: pf
+        - uuid: 27fa47f617bb4f10a3d868857ddd70db
+          name: 'pf: Short packets'
+          type: DEPENDENT
+          key: 'opnsense.pf.counter[short]'
+          delay: '0'
+          value_type: FLOAT
+          units: pps
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - "$.counters['short']"
+            - type: CHANGE_PER_SECOND
+              parameters:
+                - ''
+          master_item:
+            key: opnsense.pf.info
+          tags:
+            - tag: component
+              value: pf
+        - uuid: 347b15eb1edf428bb1093cc8a129b985
+          name: 'pf: Normalized packets'
+          type: DEPENDENT
+          key: 'opnsense.pf.counter[normalize]'
+          delay: '0'
+          value_type: FLOAT
+          units: pps
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - "$.counters['normalize']"
+            - type: CHANGE_PER_SECOND
+              parameters:
+                - ''
+          master_item:
+            key: opnsense.pf.info
+          tags:
+            - tag: component
+              value: pf
+        - uuid: 23c2a4844c814270af19abf6f36f0fc0
+          name: 'pf: Packets dropped: memory limit'
+          type: DEPENDENT
+          key: 'opnsense.pf.counter[memory]'
+          delay: '0'
+          value_type: FLOAT
+          units: pps
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - "$.counters['memory']"
+            - type: CHANGE_PER_SECOND
+              parameters:
+                - ''
+          master_item:
+            key: opnsense.pf.info
+          tags:
+            - tag: component
+              value: pf
+          triggers:
+            - uuid: f763c9357cd845dab1f4bd21e101ac39
+              expression: 'min(/OPNsense by Zabbix agent/opnsense.pf.counter[memory],5m)>0'
+              name: 'OPNsense: pf dropped packets due to memory limits'
+              opdata: 'Rate: {ITEM.LASTVALUE1}'
+              priority: WARNING
+              tags:
+                - tag: scope
+                  value: capacity
+        - uuid: 312a88364fc3421da50fa8b057b3e869
+          name: 'pf: State mismatches'
+          type: DEPENDENT
+          key: 'opnsense.pf.counter[state-mismatch]'
+          delay: '0'
+          value_type: FLOAT
+          units: pps
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - "$.counters['state-mismatch']"
+            - type: CHANGE_PER_SECOND
+              parameters:
+                - ''
+          master_item:
+            key: opnsense.pf.info
+          tags:
+            - tag: component
+              value: pf
+        - uuid: 027be2c7d2d2464d919bdbd7f70e978b
+          name: 'pf: State insert failures'
+          type: DEPENDENT
+          key: 'opnsense.pf.counter[state-insert]'
+          delay: '0'
+          value_type: FLOAT
+          units: pps
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - "$.counters['state-insert']"
+            - type: CHANGE_PER_SECOND
+              parameters:
+                - ''
+          master_item:
+            key: opnsense.pf.info
+          tags:
+            - tag: component
+              value: pf
+        - uuid: f8fead24cd1f4c4aabeffee4490e7292
+          name: 'pf: Packets dropped: state limit'
+          type: DEPENDENT
+          key: 'opnsense.pf.counter[state-limit]'
+          delay: '0'
+          value_type: FLOAT
+          units: pps
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - "$.counters['state-limit']"
+            - type: CHANGE_PER_SECOND
+              parameters:
+                - ''
+          master_item:
+            key: opnsense.pf.info
+          tags:
+            - tag: component
+              value: pf
+          triggers:
+            - uuid: 43f515cb3f404fb9869c992c2815b625
+              expression: 'min(/OPNsense by Zabbix agent/opnsense.pf.counter[state-limit],5m)>0'
+              name: 'OPNsense: pf hit a per-rule state limit'
+              opdata: 'Rate: {ITEM.LASTVALUE1}'
+              priority: WARNING
+              tags:
+                - tag: scope
+                  value: capacity
+        - uuid: 449290fb362145028b09a44660825f6b
+          name: 'pf: Packets dropped: source limit'
+          type: DEPENDENT
+          key: 'opnsense.pf.counter[src-limit]'
+          delay: '0'
+          value_type: FLOAT
+          units: pps
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - "$.counters['src-limit']"
+            - type: CHANGE_PER_SECOND
+              parameters:
+                - ''
+          master_item:
+            key: opnsense.pf.info
+          tags:
+            - tag: component
+              value: pf
+          triggers:
+            - uuid: 47b0743517974979a908ad29737511fb
+              expression: 'min(/OPNsense by Zabbix agent/opnsense.pf.counter[src-limit],5m)>0'
+              name: 'OPNsense: pf hit a source-tracking limit'
+              opdata: 'Rate: {ITEM.LASTVALUE1}'
+              priority: WARNING
+              tags:
+                - tag: scope
+                  value: capacity
+        - uuid: cdb890dedaaf456296b8da8bc61d070a
+          name: 'dnsmasq: number of processes'
+          type: DEPENDENT
+          key: 'opnsense.proc.num[dnsmasq]'
+          delay: '0'
+          valuemap:
+            name: 'OPNsense process state'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - "$['dnsmasq']"
+              error_handler: CUSTOM_VALUE
+              error_handler_params: '0'
+          master_item:
+            key: opnsense.ps
+          tags:
+            - tag: component
+              value: service
+          triggers:
+            - uuid: 296fb64c1ad64e538b060c384287bc71
+              expression: 'last(/OPNsense by Zabbix agent/opnsense.proc.num[dnsmasq])=0'
+              name: 'OPNsense: dnsmasq (DHCP) is not running'
+              priority: AVERAGE
+              tags:
+                - tag: scope
+                  value: availability
+        - uuid: 4f2003d2e2b54e62898823f065778d66
+          name: 'lighttpd: number of processes'
+          type: DEPENDENT
+          key: 'opnsense.proc.num[lighttpd]'
+          delay: '0'
+          valuemap:
+            name: 'OPNsense process state'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - "$['lighttpd']"
+              error_handler: CUSTOM_VALUE
+              error_handler_params: '0'
+          master_item:
+            key: opnsense.ps
+          tags:
+            - tag: component
+              value: service
+          triggers:
+            - uuid: d865fdbf8f4346a49ad0fd50502c241f
+              expression: 'last(/OPNsense by Zabbix agent/opnsense.proc.num[lighttpd])=0'
+              name: 'OPNsense: Web GUI (lighttpd) is not running'
+              priority: AVERAGE
+              tags:
+                - tag: scope
+                  value: availability
+        - uuid: 5e7b9c113bd543cd97bbcb349ca88911
+          name: 'configd: number of processes'
+          type: DEPENDENT
+          key: 'opnsense.proc.num[configd]'
+          delay: '0'
+          valuemap:
+            name: 'OPNsense process state'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - "$['configd']"
+              error_handler: CUSTOM_VALUE
+              error_handler_params: '0'
+          master_item:
+            key: opnsense.ps
+          tags:
+            - tag: component
+              value: service
+          triggers:
+            - uuid: c97f2ed379f546108176104f26debc8f
+              expression: 'last(/OPNsense by Zabbix agent/opnsense.proc.num[configd])=0'
+              name: 'OPNsense: configd is not running'
+              priority: AVERAGE
+              tags:
+                - tag: scope
+                  value: availability
+        - uuid: 42dec57980674a91b37d7f6b495fd312
+          name: 'syslog-ng: number of processes'
+          type: DEPENDENT
+          key: 'opnsense.proc.num[syslog-ng]'
+          delay: '0'
+          valuemap:
+            name: 'OPNsense process state'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - "$['syslog-ng']"
+              error_handler: CUSTOM_VALUE
+              error_handler_params: '0'
+          master_item:
+            key: opnsense.ps
+          tags:
+            - tag: component
+              value: service
+          triggers:
+            - uuid: e7e6870d92544145bcc98b82abf264d5
+              expression: 'last(/OPNsense by Zabbix agent/opnsense.proc.num[syslog-ng])=0'
+              name: 'OPNsense: syslog-ng (local and remote logging) is not running'
+              priority: WARNING
+              tags:
+                - tag: scope
+                  value: availability
+        - uuid: 2ac2edc9f82b4561a85c6390c368c90b
+          name: 'OPNsense version'
+          key: 'vfs.file.contents[/usr/local/opnsense/version/core]'
+          delay: 1h
+          value_type: CHAR
+          trends: '0'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.product_version
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 1d
+          tags:
+            - tag: component
+              value: system
+      discovery_rules:
+        - uuid: e42650acba824aeea83e70def3ffc36e
+          name: 'Interface discovery'
+          type: DEPENDENT
+          key: opnsense.if.discovery
+          delay: '0'
+          filter:
+            conditions:
+              - macro: '{#IFNAME}'
+                value: '{$OPNSENSE.IF.NOT_MATCHES}'
+                operator: NOT_MATCHES_REGEX
+                formulaid: A
+          lifetime: 7d
+          description: 'Interfaces from ifconfig, with their OPNsense description as {#IFDESCR}.'
+          item_prototypes:
+            - uuid: 5ab0a319a1fc4a13895a97668d926914
+              name: 'Interface {#IFNAME} {#IFDESCR}: Link status'
+              type: DEPENDENT
+              key: 'opnsense.if.status[{#IFNAME}]'
+              delay: '0'
+              valuemap:
+                name: 'OPNsense link status'
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - "$['{#IFNAME}'].status"
+                  error_handler: DISCARD_VALUE
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 1h
+              master_item:
+                key: opnsense.ifconfig
+              tags:
+                - tag: component
+                  value: network
+                - tag: interface
+                  value: '{#IFNAME}'
+              trigger_prototypes:
+                - uuid: d61ae5714c024c34a18f6afe94b941b3
+                  expression: '{$OPNSENSE.IFCONTROL:"{#IFNAME}"}=1 and last(/OPNsense by Zabbix agent/opnsense.if.status[{#IFNAME}])=0'
+                  name: 'OPNsense: Interface {#IFNAME} {#IFDESCR}: Link down'
+                  priority: AVERAGE
+                  description: 'Set {$OPNSENSE.IFCONTROL:"<ifname>"} to 0 on the host to ignore an interface.'
+                  tags:
+                    - tag: scope
+                      value: availability
+            - uuid: 4491978142f04d199318fbef2914b6a1
+              name: 'Interface {#IFNAME} {#IFDESCR}: Inbound errors'
+              key: 'net.if.in["{#IFNAME}",errors]'
+              value_type: FLOAT
+              units: pps
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+                  parameters:
+                    - ''
+              tags:
+                - tag: component
+                  value: network
+                - tag: interface
+                  value: '{#IFNAME}'
+              trigger_prototypes:
+                - uuid: b6d4c81a1cf0410e9544b06671e599b4
+                  expression: 'min(/OPNsense by Zabbix agent/net.if.in["{#IFNAME}",errors],5m)>{$OPNSENSE.IF.ERRORS.WARN:"{#IFNAME}"}'
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: 'max(/OPNsense by Zabbix agent/net.if.in["{#IFNAME}",errors],5m)<{$OPNSENSE.IF.ERRORS.WARN:"{#IFNAME}"}*0.8'
+                  name: 'OPNsense: Interface {#IFNAME} {#IFDESCR}: High input error rate'
+                  opdata: 'Errors: {ITEM.LASTVALUE1}'
+                  priority: WARNING
+                  dependencies:
+                    - name: 'OPNsense: Interface {#IFNAME} {#IFDESCR}: Link down'
+                      expression: '{$OPNSENSE.IFCONTROL:"{#IFNAME}"}=1 and last(/OPNsense by Zabbix agent/opnsense.if.status[{#IFNAME}])=0'
+                  tags:
+                    - tag: scope
+                      value: availability
+            - uuid: 47e3373feaa8463681bb89a5f8dcea2a
+              name: 'Interface {#IFNAME} {#IFDESCR}: Outbound errors'
+              key: 'net.if.out["{#IFNAME}",errors]'
+              value_type: FLOAT
+              units: pps
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+                  parameters:
+                    - ''
+              tags:
+                - tag: component
+                  value: network
+                - tag: interface
+                  value: '{#IFNAME}'
+              trigger_prototypes:
+                - uuid: e46a5a6e84bc43529b88d47609b8cec2
+                  expression: 'min(/OPNsense by Zabbix agent/net.if.out["{#IFNAME}",errors],5m)>{$OPNSENSE.IF.ERRORS.WARN:"{#IFNAME}"}'
+                  recovery_mode: RECOVERY_EXPRESSION
+                  recovery_expression: 'max(/OPNsense by Zabbix agent/net.if.out["{#IFNAME}",errors],5m)<{$OPNSENSE.IF.ERRORS.WARN:"{#IFNAME}"}*0.8'
+                  name: 'OPNsense: Interface {#IFNAME} {#IFDESCR}: High output error rate'
+                  opdata: 'Errors: {ITEM.LASTVALUE1}'
+                  priority: WARNING
+                  dependencies:
+                    - name: 'OPNsense: Interface {#IFNAME} {#IFDESCR}: Link down'
+                      expression: '{$OPNSENSE.IFCONTROL:"{#IFNAME}"}=1 and last(/OPNsense by Zabbix agent/opnsense.if.status[{#IFNAME}])=0'
+                  tags:
+                    - tag: scope
+                      value: availability
+            - uuid: dbaba1663c27416ea83815a5ddfa1ad5
+              name: 'Interface {#IFNAME} {#IFDESCR}: Inbound packets dropped'
+              key: 'net.if.in["{#IFNAME}",dropped]'
+              value_type: FLOAT
+              units: pps
+              preprocessing:
+                - type: CHANGE_PER_SECOND
+                  parameters:
+                    - ''
+              tags:
+                - tag: component
+                  value: network
+                - tag: interface
+                  value: '{#IFNAME}'
+            - uuid: ba3710bf5c504213a36dacadd480c6aa
+              name: 'Interface {#IFNAME} {#IFDESCR}: pf inbound traffic passed'
+              type: DEPENDENT
+              key: 'opnsense.if.pf.in.pass[{#IFNAME}]'
+              delay: '0'
+              value_type: FLOAT
+              units: bps
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - "$['{#IFNAME}'].in_pass_bytes"
+                  error_handler: DISCARD_VALUE
+                - type: CHANGE_PER_SECOND
+                  parameters:
+                    - ''
+                - type: MULTIPLIER
+                  parameters:
+                    - '8'
+              master_item:
+                key: opnsense.pf.ifstats
+              tags:
+                - tag: component
+                  value: pf
+                - tag: interface
+                  value: '{#IFNAME}'
+            - uuid: 6694722ccd664278a358368ebde37e54
+              name: 'Interface {#IFNAME} {#IFDESCR}: pf inbound packets blocked'
+              type: DEPENDENT
+              key: 'opnsense.if.pf.in.block[{#IFNAME}]'
+              delay: '0'
+              value_type: FLOAT
+              units: pps
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - "$['{#IFNAME}'].in_block_pkts"
+                  error_handler: DISCARD_VALUE
+                - type: CHANGE_PER_SECOND
+                  parameters:
+                    - ''
+              master_item:
+                key: opnsense.pf.ifstats
+              tags:
+                - tag: component
+                  value: pf
+                - tag: interface
+                  value: '{#IFNAME}'
+            - uuid: 7ff1fb545e134bfab92bef5db208dcde
+              name: 'Interface {#IFNAME} {#IFDESCR}: pf outbound traffic passed'
+              type: DEPENDENT
+              key: 'opnsense.if.pf.out.pass[{#IFNAME}]'
+              delay: '0'
+              value_type: FLOAT
+              units: bps
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - "$['{#IFNAME}'].out_pass_bytes"
+                  error_handler: DISCARD_VALUE
+                - type: CHANGE_PER_SECOND
+                  parameters:
+                    - ''
+                - type: MULTIPLIER
+                  parameters:
+                    - '8'
+              master_item:
+                key: opnsense.pf.ifstats
+              tags:
+                - tag: component
+                  value: pf
+                - tag: interface
+                  value: '{#IFNAME}'
+            - uuid: 3a66cf8d0d674006b0d2872d167f7155
+              name: 'Interface {#IFNAME} {#IFDESCR}: pf outbound packets blocked'
+              type: DEPENDENT
+              key: 'opnsense.if.pf.out.block[{#IFNAME}]'
+              delay: '0'
+              value_type: FLOAT
+              units: pps
+              preprocessing:
+                - type: JSONPATH
+                  parameters:
+                    - "$['{#IFNAME}'].out_block_pkts"
+                  error_handler: DISCARD_VALUE
+                - type: CHANGE_PER_SECOND
+                  parameters:
+                    - ''
+              master_item:
+                key: opnsense.pf.ifstats
+              tags:
+                - tag: component
+                  value: pf
+                - tag: interface
+                  value: '{#IFNAME}'
+          graph_prototypes:
+            - uuid: c6a18c83129d4b4a8c462b3a181d57f6
+              name: 'Interface {#IFNAME} {#IFDESCR}: pf blocked packets'
+              ymin_type_1: FIXED
+              graph_items:
+                - drawtype: GRADIENT_LINE
+                  color: F63100
+                  item:
+                    host: 'OPNsense by Zabbix agent'
+                    key: 'opnsense.if.pf.in.block[{#IFNAME}]'
+                - sortorder: '1'
+                  drawtype: GRADIENT_LINE
+                  color: FFAB00
+                  item:
+                    host: 'OPNsense by Zabbix agent'
+                    key: 'opnsense.if.pf.out.block[{#IFNAME}]'
+            - uuid: c45bd8230b1944778a970db5e66bf2e0
+              name: 'Interface {#IFNAME} {#IFDESCR}: pf passed traffic'
+              ymin_type_1: FIXED
+              graph_items:
+                - drawtype: GRADIENT_LINE
+                  color: 199C0D
+                  item:
+                    host: 'OPNsense by Zabbix agent'
+                    key: 'opnsense.if.pf.in.pass[{#IFNAME}]'
+                - sortorder: '1'
+                  drawtype: GRADIENT_LINE
+                  color: 0040FF
+                  item:
+                    host: 'OPNsense by Zabbix agent'
+                    key: 'opnsense.if.pf.out.pass[{#IFNAME}]'
+          master_item:
+            key: opnsense.ifconfig
+          preprocessing:
+            - type: JAVASCRIPT
+              parameters:
+                - |
+                  var d = JSON.parse(value), r = [];
+                  for (var k in d) r.push({ '{#IFNAME}': k, '{#IFDESCR}': d[k].descr });
+                  return JSON.stringify(r);
+      dashboards:
+        - uuid: 6e67c42f55a14a12a1a92f96a83cce30
+          name: 'OPNsense firewall'
+          auto_start: 'NO'
+          pages:
+            - name: Overview
+              widgets:
+                - type: item
+                  name: 'Packet filter'
+                  width: '12'
+                  height: '3'
+                  fields:
+                    - type: INTEGER
+                      name: decimal_places
+                      value: '0'
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'OPNsense by Zabbix agent'
+                        key: 'opnsense.pf.status'
+                    - type: STRING
+                      name: reference
+                      value: OPNAA
+                - type: gauge
+                  name: 'State table used'
+                  x: '12'
+                  width: '12'
+                  height: '3'
+                  fields:
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'OPNsense by Zabbix agent'
+                        key: 'opnsense.pf.states.pused'
+                    - type: STRING
+                      name: reference
+                      value: OPNAB
+                - type: item
+                  name: 'States'
+                  x: '24'
+                  width: '12'
+                  height: '3'
+                  fields:
+                    - type: INTEGER
+                      name: decimal_places
+                      value: '0'
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'OPNsense by Zabbix agent'
+                        key: 'opnsense.pf.states.current'
+                    - type: STRING
+                      name: reference
+                      value: OPNAC
+                - type: item
+                  name: 'Version'
+                  x: '36'
+                  width: '12'
+                  height: '3'
+                  fields:
+                    - type: INTEGER
+                      name: decimal_places
+                      value: '0'
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'OPNsense by Zabbix agent'
+                        key: 'vfs.file.contents[/usr/local/opnsense/version/core]'
+                    - type: STRING
+                      name: reference
+                      value: OPNAD
+                - type: item
+                  name: 'dnsmasq'
+                  x: '48'
+                  width: '6'
+                  height: '3'
+                  fields:
+                    - type: INTEGER
+                      name: decimal_places
+                      value: '0'
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'OPNsense by Zabbix agent'
+                        key: 'opnsense.proc.num[dnsmasq]'
+                    - type: STRING
+                      name: reference
+                      value: OPNAE
+                - type: item
+                  name: 'Web GUI'
+                  x: '54'
+                  width: '6'
+                  height: '3'
+                  fields:
+                    - type: INTEGER
+                      name: decimal_places
+                      value: '0'
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'OPNsense by Zabbix agent'
+                        key: 'opnsense.proc.num[lighttpd]'
+                    - type: STRING
+                      name: reference
+                      value: OPNAF
+                - type: item
+                  name: 'configd'
+                  x: '60'
+                  width: '6'
+                  height: '3'
+                  fields:
+                    - type: INTEGER
+                      name: decimal_places
+                      value: '0'
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'OPNsense by Zabbix agent'
+                        key: 'opnsense.proc.num[configd]'
+                    - type: STRING
+                      name: reference
+                      value: OPNAG
+                - type: item
+                  name: 'syslog-ng'
+                  x: '66'
+                  width: '6'
+                  height: '3'
+                  fields:
+                    - type: INTEGER
+                      name: decimal_places
+                      value: '0'
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'OPNsense by Zabbix agent'
+                        key: 'opnsense.proc.num[syslog-ng]'
+                    - type: STRING
+                      name: reference
+                      value: OPNAH
+                - type: svggraph
+                  name: 'pf states'
+                  'y': '3'
+                  width: '36'
+                  height: '5'
+                  fields:
+                    - type: STRING
+                      name: ds.0.color.0
+                      value: 1f78b4
+                    - type: INTEGER
+                      name: ds.0.dataset_type
+                      value: '0'
+                    - type: ITEM
+                      name: ds.0.itemids.0
+                      value:
+                        host: 'OPNsense by Zabbix agent'
+                        key: 'opnsense.pf.states.current'
+                    - type: INTEGER
+                      name: legend_lines
+                      value: '1'
+                    - type: STRING
+                      name: reference
+                      value: OPNAI
+                - type: svggraph
+                  name: 'pf activity'
+                  x: '36'
+                  'y': '3'
+                  width: '36'
+                  height: '5'
+                  fields:
+                    - type: STRING
+                      name: ds.0.color.0
+                      value: 1f78b4
+                    - type: STRING
+                      name: ds.0.color.1
+                      value: e31a1c
+                    - type: INTEGER
+                      name: ds.0.dataset_type
+                      value: '0'
+                    - type: ITEM
+                      name: ds.0.itemids.0
+                      value:
+                        host: 'OPNsense by Zabbix agent'
+                        key: 'opnsense.pf.counter[match]'
+                    - type: ITEM
+                      name: ds.0.itemids.1
+                      value:
+                        host: 'OPNsense by Zabbix agent'
+                        key: 'opnsense.pf.states.inserts'
+                    - type: INTEGER
+                      name: legend_lines
+                      value: '2'
+                    - type: STRING
+                      name: reference
+                      value: OPNAJ
+                - type: svggraph
+                  name: 'pf drops and failures'
+                  'y': '8'
+                  width: '36'
+                  height: '5'
+                  fields:
+                    - type: STRING
+                      name: ds.0.color.0
+                      value: 1f78b4
+                    - type: STRING
+                      name: ds.0.color.1
+                      value: e31a1c
+                    - type: STRING
+                      name: ds.0.color.2
+                      value: 33a02c
+                    - type: STRING
+                      name: ds.0.color.3
+                      value: ff7f00
+                    - type: STRING
+                      name: ds.0.color.4
+                      value: 6a3d9a
+                    - type: INTEGER
+                      name: ds.0.dataset_type
+                      value: '0'
+                    - type: ITEM
+                      name: ds.0.itemids.0
+                      value:
+                        host: 'OPNsense by Zabbix agent'
+                        key: 'opnsense.pf.counter[memory]'
+                    - type: ITEM
+                      name: ds.0.itemids.1
+                      value:
+                        host: 'OPNsense by Zabbix agent'
+                        key: 'opnsense.pf.counter[state-limit]'
+                    - type: ITEM
+                      name: ds.0.itemids.2
+                      value:
+                        host: 'OPNsense by Zabbix agent'
+                        key: 'opnsense.pf.counter[src-limit]'
+                    - type: ITEM
+                      name: ds.0.itemids.3
+                      value:
+                        host: 'OPNsense by Zabbix agent'
+                        key: 'opnsense.pf.counter[state-mismatch]'
+                    - type: ITEM
+                      name: ds.0.itemids.4
+                      value:
+                        host: 'OPNsense by Zabbix agent'
+                        key: 'opnsense.pf.counter[state-insert]'
+                    - type: INTEGER
+                      name: legend_lines
+                      value: '4'
+                    - type: STRING
+                      name: reference
+                      value: OPNAK
+                - type: svggraph
+                  name: 'Malformed packets'
+                  x: '36'
+                  'y': '8'
+                  width: '36'
+                  height: '5'
+                  fields:
+                    - type: STRING
+                      name: ds.0.color.0
+                      value: 1f78b4
+                    - type: STRING
+                      name: ds.0.color.1
+                      value: e31a1c
+                    - type: STRING
+                      name: ds.0.color.2
+                      value: 33a02c
+                    - type: STRING
+                      name: ds.0.color.3
+                      value: ff7f00
+                    - type: INTEGER
+                      name: ds.0.dataset_type
+                      value: '0'
+                    - type: ITEM
+                      name: ds.0.itemids.0
+                      value:
+                        host: 'OPNsense by Zabbix agent'
+                        key: 'opnsense.pf.counter[bad-offset]'
+                    - type: ITEM
+                      name: ds.0.itemids.1
+                      value:
+                        host: 'OPNsense by Zabbix agent'
+                        key: 'opnsense.pf.counter[fragment]'
+                    - type: ITEM
+                      name: ds.0.itemids.2
+                      value:
+                        host: 'OPNsense by Zabbix agent'
+                        key: 'opnsense.pf.counter[short]'
+                    - type: ITEM
+                      name: ds.0.itemids.3
+                      value:
+                        host: 'OPNsense by Zabbix agent'
+                        key: 'opnsense.pf.counter[normalize]'
+                    - type: INTEGER
+                      name: legend_lines
+                      value: '4'
+                    - type: STRING
+                      name: reference
+                      value: OPNAL
+            - name: 'Blocked per interface'
+              widgets:
+                - type: graphprototype
+                  name: 'pf blocked packets'
+                  width: '72'
+                  height: '12'
+                  fields:
+                    - type: INTEGER
+                      name: columns
+                      value: '4'
+                    - type: INTEGER
+                      name: rows
+                      value: '2'
+                    - type: GRAPH_PROTOTYPE
+                      name: graphid.0
+                      value:
+                        host: 'OPNsense by Zabbix agent'
+                        name: 'Interface {#IFNAME} {#IFDESCR}: pf blocked packets'
+                    - type: STRING
+                      name: reference
+                      value: OPNAM
+            - name: 'Traffic per interface'
+              widgets:
+                - type: graphprototype
+                  name: 'pf passed traffic'
+                  width: '72'
+                  height: '12'
+                  fields:
+                    - type: INTEGER
+                      name: columns
+                      value: '4'
+                    - type: INTEGER
+                      name: rows
+                      value: '2'
+                    - type: GRAPH_PROTOTYPE
+                      name: graphid.0
+                      value:
+                        host: 'OPNsense by Zabbix agent'
+                        name: 'Interface {#IFNAME} {#IFDESCR}: pf passed traffic'
+                    - type: STRING
+                      name: reference
+                      value: OPNAN
+      tags:
+        - tag: class
+          value: network
+        - tag: target
+          value: opnsense
+      macros:
+        - macro: '{$OPNSENSE.IF.ERRORS.WARN}'
+          value: '2'
+          description: 'Error rate (per second) for the interface error triggers. Interface name as context.'
+        - macro: '{$OPNSENSE.IF.NOT_MATCHES}'
+          value: '^(lo|pflog|pfsync|enc)[0-9]*$'
+          description: 'Interfaces skipped by discovery.'
+        - macro: '{$OPNSENSE.IFCONTROL}'
+          value: '1'
+          description: 'Set to 0 with an interface name as context to ignore its link-down trigger.'
+        - macro: '{$OPNSENSE.PF.NODATA}'
+          value: 30m
+          description: 'How long without pf data before alerting.'
+        - macro: '{$OPNSENSE.PF.SRC.UTIL.MAX}'
+          value: '90'
+        - macro: '{$OPNSENSE.PF.STATES.UTIL.MAX}'
+          value: '90'
+      valuemaps:
+        - uuid: 9f7745d5c668463eb73d8979e0053d6d
+          name: 'OPNsense process state'
+          mappings:
+            - value: '0'
+              newvalue: stopped
+            - type: GREATER_OR_EQUAL
+              value: '1'
+              newvalue: running
+        - uuid: 8f1ade9874da423fac5007e98d3935ea
+          name: 'OPNsense link status'
+          mappings:
+            - value: '0'
+              newvalue: down
+            - value: '1'
+              newvalue: up
+        - uuid: 692deadeff9d4e3480d1220d1b4037a3
+          name: 'OPNsense pf status'
+          mappings:
+            - value: '0'
+              newvalue: disabled
+            - value: '1'
+              newvalue: enabled
