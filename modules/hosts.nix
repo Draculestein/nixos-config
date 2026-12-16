@@ -70,8 +70,12 @@
           mem = 1024;
           varSize = 20480;
         };
-        # Leaves ~4 GiB of the 20 GiB /var for the journal and the rest.
-        victorialogs.maxDiskSpaceUsage = "16GiB";
+        victorialogs = {
+          # Leaves ~4 GiB of the 20 GiB /var for the journal and the rest.
+          maxDiskSpaceUsage = "16GiB";
+          # OPNsense: System > Settings > Logging > Remote.
+          syslogPort = 5140;
+        };
         journal-upload.url = "http://127.0.0.1:9428";
       };
     };
