@@ -5,6 +5,7 @@
       den._.hostname
       den.aspects.microvm-guest
       den.aspects.technitium
+      den.aspects.journal-upload
     ];
 
     nixos = {

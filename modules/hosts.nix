@@ -22,6 +22,7 @@
       microvm.guests = [
         den.hosts.x86_64-linux.dns
         den.hosts.x86_64-linux.zabbix
+        den.hosts.x86_64-linux.logs
       ];
       users.albertjul = {
         aspect = den.aspects.heimdall-admin;
@@ -51,6 +52,27 @@
           server = "127.0.0.1";
           psk = false;
         };
+      };
+    };
+
+    # VictoriaLogs, a microVM guest of heimdall on the SERVERS VLAN.
+    logs = {
+      description = "VictoriaLogs microVM";
+      intoAttr = [ ]; # built by heimdall, not a nixosConfiguration
+      settings = {
+        microvm-guest = {
+          bridge = "br-lan";
+          vlan = 50;
+          address = "10.0.50.91";
+          gateway = "10.0.50.1";
+          nameservers = [ "10.0.50.53" ];
+          mac = "02:00:00:00:50:91";
+          mem = 1024;
+          varSize = 20480;
+        };
+        # Leaves ~4 GiB of the 20 GiB /var for the journal and the rest.
+        victorialogs.maxDiskSpaceUsage = "16GiB";
+        journal-upload.url = "http://127.0.0.1:9428";
       };
     };
 

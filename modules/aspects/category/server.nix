@@ -5,6 +5,7 @@
     includes = [
       den.aspects.openssh-server
       den.aspects.zabbix-agent
+      den.aspects.journal-upload
     ];
   };
 }
