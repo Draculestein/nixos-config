@@ -6,19 +6,6 @@ let
 in
 {
 
-  # Den owns host instantiation; deploy the resulting stable NixOS configuration.
-  flake.deploy.nodes.heimdall = {
-    hostname = "heimdall";
-    sshUser = "albertjul";
-    sudo = "sudo -n -u";
-    autoRollback = true;
-    magicRollback = true;
-    profiles.system = {
-      user = "root";
-      path = inputs.deploy-rs.lib.x86_64-linux.activate.nixos inputs.self.nixosConfigurations.heimdall;
-    };
-  };
-
   den.aspects.heimdall = {
     includes = [
       den._.hostname
