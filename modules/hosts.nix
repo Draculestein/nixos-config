@@ -27,6 +27,22 @@
       };
     };
 
+    mimir = {
+      description = "HP EliteDesk 800 G2 SFF";
+      category = [ "server" ];
+      instantiate = inputs.nixpkgs-stable.lib.nixosSystem;
+      home-manager.module = inputs.home-manager-stable.nixosModules.home-manager;
+      deploy.hostname = "mimir";
+      settings.incus.storagePool = {
+        driver = "zfs";
+        config.source = "zroot/incus";
+      };
+      users.albertjul = {
+        aspect = den.aspects.heimdall-admin;
+        classes = [ "user" ];
+      };
+    };
+
     # Zabbix server, a microVM guest of heimdall on the SERVERS VLAN.
     zabbix = {
       description = "Zabbix server microVM";
