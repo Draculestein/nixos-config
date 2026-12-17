@@ -1,10 +1,8 @@
-{ den, inputs, ... }:
+{ den, ... }:
 {
-  den.aspects.heimdall.nixos = {
-    imports = [
-      inputs.disko.nixosModules.default
-    ];
+  den.aspects.heimdall.includes = [ den.aspects.disko ];
 
+  den.aspects.heimdall.nixos = {
     disko.devices.disk.main = {
       type = "disk";
       device = "/dev/nvme0n1";

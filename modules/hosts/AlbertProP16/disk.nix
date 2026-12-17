@@ -1,10 +1,8 @@
-{ den, inputs, ... }:
+{ den, ... }:
 {
-  den.aspects.AlbertProP16.nixos = {
-    imports = [
-      inputs.disko.nixosModules.default
-    ];
+  den.aspects.AlbertProP16.includes = [ den.aspects.disko ];
 
+  den.aspects.AlbertProP16.nixos = {
     services.btrfs.autoScrub = {
       enable = true;
       interval = "weekly";
