@@ -164,7 +164,7 @@
         pciutils
         usbutils
         vulkan-tools
-        nvtopPackages.full
+        nvtop
         nix-output-monitor
         nvd
         libsForQt5.qtstyleplugin-kvantum
