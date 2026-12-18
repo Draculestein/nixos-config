@@ -1,42 +1,49 @@
 { den, inputs, ... }:
 {
   den.aspects.steam = {
-    nixos = { config, lib, pkgs, ... }: {
+    nixos =
+      {
+        config,
+        lib,
+        pkgs,
+        ...
+      }:
+      {
 
-      boot.kernelModules = [ "ntsync" ];
+        boot.kernelModules = [ "ntsync" ];
 
-      programs.steam = {
-        enable = true;
-        gamescopeSession.enable = true;
-        package = pkgs.steam.override {
-          extraLibraries = pkgs': [ pkgs.libxcb ];
-          extraPkgs = pkgs':
-            with pkgs'; [
-              libXcursor
-              libXi
-              libXinerama
-              libXScrnSaver
-              libpng
-              libpulseaudio
-              libvorbis
-              stdenv.cc.cc.lib
-              libkrb5
-              keyutils
-              gamemode
-            ];
+        programs.steam = {
+          enable = true;
+          gamescopeSession.enable = true;
+          package = pkgs.steam.override {
+            extraLibraries = pkgs': [ pkgs.libxcb ];
+            extraPkgs =
+              pkgs': with pkgs'; [
+                libXcursor
+                libXi
+                libXinerama
+                libXScrnSaver
+                libpng
+                libpulseaudio
+                libvorbis
+                stdenv.cc.cc.lib
+                libkrb5
+                keyutils
+                gamemode
+              ];
+          };
+          extraCompatPackages = [
+            pkgs.proton-ge-bin
+            pkgs.dwproton-bin
+          ];
         };
-        extraCompatPackages = [
-          pkgs.proton-ge-bin
-          pkgs.dwproton-bin
-        ];
-      };
 
-      programs.gamescope = {
-        enable = true;
-        capSysNice = false;
-      };
+        programs.gamescope = {
+          enable = true;
+          capSysNice = false;
+        };
 
-      programs.gamemode.enable = true;
-    };
+        programs.gamemode.enable = true;
+      };
   };
 }

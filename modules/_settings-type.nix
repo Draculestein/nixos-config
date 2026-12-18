@@ -16,7 +16,10 @@ let
   hasSettingsDeep =
     node:
     builtins.isAttrs node
-    && (node ? settings || lib.any (k: !(skipKey k) && hasSettingsDeep (node.${k} or null)) (builtins.attrNames node));
+    && (
+      node ? settings
+      || lib.any (k: !(skipKey k) && hasSettingsDeep (node.${k} or null)) (builtins.attrNames node)
+    );
 
   # One submodule per aspect-tree node. A node can carry its own settings
   # and also be the parent of aspects that do.

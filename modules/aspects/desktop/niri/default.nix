@@ -36,7 +36,14 @@
       };
     };
 
-    homeManager = { config, lib, pkgs, osConfig, ... }:
+    homeManager =
+      {
+        config,
+        lib,
+        pkgs,
+        osConfig,
+        ...
+      }:
       let
         cycle-keyboard-backlight = pkgs.writeShellApplication {
           name = "cycle-kbd-backlight";
@@ -76,17 +83,25 @@
           pkgs.satty
           pkgs.polkit_gnome
 
-        ] ++ lib.optionals hasAsusKbdBacklight [ cycle-keyboard-backlight ];
-
+        ]
+        ++ lib.optionals hasAsusKbdBacklight [ cycle-keyboard-backlight ];
 
         services.gammastep = {
           enable = true;
           enableVerboseLogging = false;
           provider = "geoclue2";
-          temperature = { day = 6500; night = 3500; };
+          temperature = {
+            day = 6500;
+            night = 3500;
+          };
           settings = {
-            general = { adjustment-method = "wayland"; fade = 1; };
-            wayland = { output = "*DP-*"; };
+            general = {
+              adjustment-method = "wayland";
+              fade = 1;
+            };
+            wayland = {
+              output = "*DP-*";
+            };
           };
         };
 
@@ -111,7 +126,10 @@
             pkgs.gnome-keyring
           ];
           config.niri = {
-            default = [ "gnome" "gtk" ];
+            default = [
+              "gnome"
+              "gtk"
+            ];
             "org.freedesktop.impl.portal.Access" = [ "gtk" ];
             "org.freedesktop.impl.portal.Notification" = [ "gtk" ];
             "org.freedesktop.impl.portal.Secret" = [ "gnome-keyring" ];
@@ -165,12 +183,12 @@
         };
 
         xdg.configFile = {
-          "niri/config.kdl".source = config.lib.file.mkOutOfStoreSymlink
-            "${config.home.homeDirectory}/.dotfiles/modules/aspects/desktop/niri/config.kdl";
-          "niri/keybinds.kdl".source = config.lib.file.mkOutOfStoreSymlink
-            "${config.home.homeDirectory}/.dotfiles/modules/aspects/desktop/niri/keybinds.kdl";
-          "niri/window-rules.kdl".source = config.lib.file.mkOutOfStoreSymlink
-            "${config.home.homeDirectory}/.dotfiles/modules/aspects/desktop/niri/window-rules.kdl";
+          "niri/config.kdl".source =
+            config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/.dotfiles/modules/aspects/desktop/niri/config.kdl";
+          "niri/keybinds.kdl".source =
+            config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/.dotfiles/modules/aspects/desktop/niri/keybinds.kdl";
+          "niri/window-rules.kdl".source =
+            config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/.dotfiles/modules/aspects/desktop/niri/window-rules.kdl";
         };
       };
   };

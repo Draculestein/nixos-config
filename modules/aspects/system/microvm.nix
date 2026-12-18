@@ -7,12 +7,22 @@
 # A guest is resolved through its own den pipeline and delivered to the host
 # at `microvm.vms.<guest>.config`, so any service aspect works unchanged on a
 # guest or on a bare-metal/VPS host.
-{ den, lib, inputs, ... }:
+{
+  den,
+  lib,
+  inputs,
+  ...
+}:
 let
   inherit (den.lib.policy) resolve include provide;
 
   guestCfg = vm: vm.settings.microvm-guest;
-  tapOf = vm: let tap = (guestCfg vm).tap; in if tap != null then tap else "vm-${vm.name}";
+  tapOf =
+    vm:
+    let
+      tap = (guestCfg vm).tap;
+    in
+    if tap != null then tap else "vm-${vm.name}";
 in
 {
   flake-file.inputs.microvm = {
@@ -55,12 +65,21 @@ in
     [
       (provide {
         class = host.class;
-        path = [ "microvm" "vms" vm.name "config" ];
+        path = [
+          "microvm"
+          "vms"
+          vm.name
+          "config"
+        ];
         module = _: den.lib.aspects.resolve vm.class (den.lib.resolveEntity "host" { host = vm; });
       })
       (provide {
         class = host.class;
-        path = [ "microvm" "vms" vm.name ];
+        path = [
+          "microvm"
+          "vms"
+          vm.name
+        ];
         module = _: den.lib.aspects.resolve "microvm" vm.aspect;
       })
     ];
@@ -182,7 +201,14 @@ in
   # bridges published on the `bridges` quirk. Guest secrets come from SOPS.
   den.aspects.microvm-host.includes = [ den.aspects.secrets ];
   den.aspects.microvm-host.nixos =
-    { config, host, bridges, pkgs, utils, ... }:
+    {
+      config,
+      host,
+      bridges,
+      pkgs,
+      utils,
+      ...
+    }:
     let
       guests = host.microvm.guests;
       distinct = f: lib.allUnique (map f guests);

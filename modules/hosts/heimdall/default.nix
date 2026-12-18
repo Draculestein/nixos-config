@@ -2,7 +2,13 @@
 let
   # LAN trunk VLANs: 10 DMZ, 20 USER, 30 IOT, 40 GUEST, 50 SERVERS.
   # Must match the OPNsense profile's `lan` vlan.tagged (edit that with the VM stopped).
-  lanVlans = [ 10 20 30 40 50 ];
+  lanVlans = [
+    10
+    20
+    30
+    40
+    50
+  ];
 in
 {
 
@@ -21,11 +27,12 @@ in
     };
 
     nixos =
-      { config
-      , lib
-      , pkgs
-      , modulesPath
-      , ...
+      {
+        config,
+        lib,
+        pkgs,
+        modulesPath,
+        ...
       }:
       {
         imports = [
@@ -58,7 +65,10 @@ in
         time.timeZone = "America/Denver";
 
         hardware.enableRedistributableFirmware = true;
-        nix.settings.experimental-features = [ "nix-command" "flakes" ];
+        nix.settings.experimental-features = [
+          "nix-command"
+          "flakes"
+        ];
         # Closure copying precedes sudo-backed activation. This administrator
         # already has passwordless root access; allow unsigned local builds.
         nix.settings.trusted-users = [ "albertjul" ];
@@ -117,8 +127,12 @@ in
             # Untagged base LAN (PVID 1) plus tagged 10 DMZ, 20 USER,
             # 30 IOT, 40 GUEST, 50 SERVERS. networkd sets exactly this list.
             bridgeVLANs = [
-              { PVID = 1; EgressUntagged = 1; }
-            ] ++ map (vlan: { VLAN = vlan; }) lanVlans;
+              {
+                PVID = 1;
+                EgressUntagged = 1;
+              }
+            ]
+            ++ map (vlan: { VLAN = vlan; }) lanVlans;
           };
         };
         boot.kernel.sysctl."net.ipv6.conf.br-lan.disable_ipv6" = 1;

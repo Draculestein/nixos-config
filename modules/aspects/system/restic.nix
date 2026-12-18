@@ -3,7 +3,8 @@
   den.aspects.restic = {
     includes = [ den.aspects.secrets ];
 
-    nixos = { config, pkgs, ... }:
+    nixos =
+      { config, pkgs, ... }:
       let
         username = config.users.users.albertjul.name;
         userId = config.users.users.albertjul.uid;
@@ -13,9 +14,15 @@
       in
       {
         sops.secrets = {
-          "restic/environment" = { owner = username; };
-          "restic/repository" = { owner = username; };
-          "restic/password" = { owner = username; };
+          "restic/environment" = {
+            owner = username;
+          };
+          "restic/repository" = {
+            owner = username;
+          };
+          "restic/password" = {
+            owner = username;
+          };
         };
 
         environment.systemPackages = with pkgs; [

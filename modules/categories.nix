@@ -9,7 +9,12 @@ in
   den.schema.host.imports = [
     {
       options.category = lib.mkOption {
-        type = lib.types.listOf (lib.types.enum [ "server" "laptop" ]);
+        type = lib.types.listOf (
+          lib.types.enum [
+            "server"
+            "laptop"
+          ]
+        );
         default = [ ];
         description = ''
           Host categories, e.g. `[ "server" ]`. Each listed category with a
@@ -21,8 +26,9 @@ in
 
   den.policies.host-to-category =
     { host, ... }:
-    map (c: den.lib.policy.include categoryAspects.${c})
-      (lib.filter (c: categoryAspects ? ${c}) host.category);
+    map (c: den.lib.policy.include categoryAspects.${c}) (
+      lib.filter (c: categoryAspects ? ${c}) host.category
+    );
 
   den.schema.host.includes = [ den.policies.host-to-category ];
 }

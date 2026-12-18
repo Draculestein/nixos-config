@@ -7,7 +7,8 @@
   # beads (`bd`) is the task store behind the Foreman layout: its board and the
   # agents it dispatches both read and write tasks through `bd`.
   den.aspects.herdr = {
-    homeManager = { pkgs, ... }:
+    homeManager =
+      { pkgs, ... }:
       let
         llmAgents = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system};
       in

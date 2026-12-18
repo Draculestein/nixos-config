@@ -16,7 +16,10 @@
         lemonade.user = "albertjul";
       };
 
-      users.users.albertjul.extraGroups = [ "video" "render" ];
+      users.users.albertjul.extraGroups = [
+        "video"
+        "render"
+      ];
     };
   };
 }

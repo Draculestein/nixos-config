@@ -42,10 +42,12 @@
               };
               "options" = {
                 "nixos" = {
-                  "expr" = "(builtins.getFlake \"/home/albertjul/.dotfiles/flake.nix\").nixosConfigurations.AlbertProP16.options";
+                  "expr" =
+                    "(builtins.getFlake \"/home/albertjul/.dotfiles/flake.nix\").nixosConfigurations.AlbertProP16.options";
                 };
                 "home-manager" = {
-                  "expr" = "(builtins.getFlake \"/home/albertjul/.dotfiles/flake.nix\").nixosConfigurations.AlbertProP16.options.home-manager.users.type.getSubOptions []";
+                  "expr" =
+                    "(builtins.getFlake \"/home/albertjul/.dotfiles/flake.nix\").nixosConfigurations.AlbertProP16.options.home-manager.users.type.getSubOptions []";
                 };
                 "flake-parts" = {
                   "expr" = "(builtins.getFlake \"/home/albertjul/.dotfiles/flake.nix\").debug.options";

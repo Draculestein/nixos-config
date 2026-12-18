@@ -29,7 +29,12 @@ in
     };
 
     nixos =
-      { host, config, pkgs, ... }:
+      {
+        host,
+        config,
+        pkgs,
+        ...
+      }:
       let
         cfg = host.settings.zabbix-agent;
       in

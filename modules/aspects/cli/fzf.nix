@@ -1,12 +1,19 @@
 { den, ... }:
 {
   den.aspects.fzf = {
-    homeManager = { config, lib, pkgs, ... }: {
-      programs.fzf = {
-        enable = true;
-        enableBashIntegration = lib.mkIf config.programs.bash.enable true;
-        enableZshIntegration = lib.mkIf config.programs.zsh.enable true;
+    homeManager =
+      {
+        config,
+        lib,
+        pkgs,
+        ...
+      }:
+      {
+        programs.fzf = {
+          enable = true;
+          enableBashIntegration = lib.mkIf config.programs.bash.enable true;
+          enableZshIntegration = lib.mkIf config.programs.zsh.enable true;
+        };
       };
-    };
   };
 }

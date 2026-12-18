@@ -7,22 +7,29 @@
       (den.batteries.unfree [ "spotify" ])
     ];
 
-    homeManager = { config, lib, pkgs, ... }: {
-      imports = [
-        inputs.spicetify-nix.homeManagerModules.default
-      ];
+    homeManager =
+      {
+        config,
+        lib,
+        pkgs,
+        ...
+      }:
+      {
+        imports = [
+          inputs.spicetify-nix.homeManagerModules.default
+        ];
 
-      programs.spicetify =
-        let
-          spicetify-pkgs = inputs.spicetify-nix.legacyPackages.${pkgs.stdenv.hostPlatform.system};
-        in
-        {
-          enable = true;
+        programs.spicetify =
+          let
+            spicetify-pkgs = inputs.spicetify-nix.legacyPackages.${pkgs.stdenv.hostPlatform.system};
+          in
+          {
+            enable = true;
 
-          enabledExtensions = with spicetify-pkgs.extensions; [
-            fullAppDisplay
-          ];
-        };
-    };
+            enabledExtensions = with spicetify-pkgs.extensions; [
+              fullAppDisplay
+            ];
+          };
+      };
   };
 }

@@ -10,13 +10,15 @@
         # disconnects until replugged into another source. Skip the power-off
         # while it is connected; the idle dim still applies.
         # See docs/hdmi-hp-m24h-research.md.
-        dpmsOffCmd = toString (pkgs.writeShellScript "niri-dpms-off" ''
-          if niri msg --json outputs \
-            | ${pkgs.jq}/bin/jq -e 'any(.[]; .make == "HP Inc." and .model == "HP M24h")' >/dev/null; then
-            exit 0
-          fi
-          exec niri msg action power-off-monitors
-        '');
+        dpmsOffCmd = toString (
+          pkgs.writeShellScript "niri-dpms-off" ''
+            if niri msg --json outputs \
+              | ${pkgs.jq}/bin/jq -e 'any(.[]; .make == "HP Inc." and .model == "HP M24h")' >/dev/null; then
+              exit 0
+            fi
+            exec niri msg action power-off-monitors
+          ''
+        );
         dpmsOnCmd = "niri msg action power-on-monitors";
         compositorService = "niri.service";
       };

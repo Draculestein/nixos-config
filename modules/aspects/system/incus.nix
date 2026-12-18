@@ -11,7 +11,12 @@
     };
 
     nixos =
-      { config, host, pkgs, ... }:
+      {
+        config,
+        host,
+        pkgs,
+        ...
+      }:
       let
         inherit (host.settings.incus) storagePool;
         yaml = pkgs.formats.yaml { };

@@ -1,22 +1,29 @@
 { den, ... }:
 {
   den.aspects.gh = {
-    homeManager = { config, lib, pkgs, ... }: {
-      programs.gh = {
-        enable = true;
-        gitCredentialHelper.enable = true;
+    homeManager =
+      {
+        config,
+        lib,
+        pkgs,
+        ...
+      }:
+      {
+        programs.gh = {
+          enable = true;
+          gitCredentialHelper.enable = true;
 
-        settings = {
-          git_protocol = "ssh";
+          settings = {
+            git_protocol = "ssh";
 
-          prompt = "enabled";
+            prompt = "enabled";
 
-          aliases = {
-            co = "pr checkout";
-            pv = "pr view";
+            aliases = {
+              co = "pr checkout";
+              pv = "pr view";
+            };
           };
         };
       };
-    };
   };
 }

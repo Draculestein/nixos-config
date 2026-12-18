@@ -15,7 +15,6 @@
       };
     };
 
-
     homeManager = { pkgs, ... }: {
       # imports = [ inputs.omp-nix.homeManagerModules.omp ];
       # oh-my-pi = {

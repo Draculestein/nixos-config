@@ -20,10 +20,11 @@ in
     };
 
     nixos =
-      { lib
-      , pkgs
-      , modulesPath
-      , ...
+      {
+        lib,
+        pkgs,
+        modulesPath,
+        ...
       }:
       {
         imports = [
@@ -56,7 +57,10 @@ in
         system.stateVersion = "26.11";
 
         hardware.enableRedistributableFirmware = true;
-        nix.settings.experimental-features = [ "nix-command" "flakes" ];
+        nix.settings.experimental-features = [
+          "nix-command"
+          "flakes"
+        ];
         # Closure copying precedes sudo-backed activation. This administrator
         # already has passwordless root access; allow unsigned local builds.
         nix.settings.trusted-users = [ "albertjul" ];
@@ -98,8 +102,12 @@ in
             linkConfig.RequiredForOnline = "enslaved";
             # networkd sets exactly this list on the uplink.
             bridgeVLANs = [
-              { PVID = 1; EgressUntagged = 1; }
-            ] ++ map (vlan: { VLAN = vlan; }) lanVlans;
+              {
+                PVID = 1;
+                EgressUntagged = 1;
+              }
+            ]
+            ++ map (vlan: { VLAN = vlan; }) lanVlans;
           };
         };
       };

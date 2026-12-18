@@ -13,7 +13,9 @@
         (_: prev: {
           # nixos-unstable: https://github.com/NixOS/nixpkgs/pull/572951
           typescript-language-server =
-            if prev.typescript-language-server.version == "6.0.2" && prev.typescript-language-server ? pnpmDeps then
+            if
+              prev.typescript-language-server.version == "6.0.2" && prev.typescript-language-server ? pnpmDeps
+            then
               prev.typescript-language-server.overrideAttrs (old: {
                 pnpmDeps = old.pnpmDeps.override {
                   hash = "sha256-xR/EF60lVBsITKgH7wCM2wHM46PFQevD51KfCENSUH4=";
@@ -26,7 +28,7 @@
     };
 
     homeManager = { pkgs, ... }: {
-      imports = [ inputs.nvf.homeManagerModules.default ];
+      imports = [ inputs.nvf.homeModules.default ];
 
       home.packages = with pkgs; [
         ripgrep
