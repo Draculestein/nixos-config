@@ -91,7 +91,9 @@ values themselves belong in the secrets repo, not here.
 
 - Never commits. Only the user can commit any changes. User must review all changes before they are
   commited and pushed.
-- Formatting: this is nixpkgs-style Nix; match the surrounding file's style
-  (2-space indent, `pkgs.foo.override`-style attrsets already in use).
+- Formatting: `nixfmt` (RFC 166 style; the formatter both Neovim and VS Code
+  use). Write code as nixfmt would output it: argument patterns with up to two
+  names stay on one line (`{ pkgs, lib, ... }:`), three or more go one per
+  line. Don't reformat untouched code in files you edit.
 - Keep one concern per aspect file — don't fold multiple unrelated
   programs/services into one file just because they're related in your head.

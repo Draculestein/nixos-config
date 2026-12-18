@@ -33,7 +33,7 @@
           "prettier.useTabs" = false;
 
           "nix.enableLanguageServer" = true;
-          "nix.formatterPath" = "nixpkgs-fmt";
+          "nix.formatterPath" = pkgs.lib.getExe pkgs.nixfmt;
           "nix.serverPath" = "nixd";
           "nix.serverSettings" = {
             "nixd" = {
