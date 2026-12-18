@@ -6,7 +6,7 @@ include "window-rules.kdl"
 include "noctalia.kdl"
 
 debug {
-    render-drm-device "/dev/dri/amd-igpu"
+    render-drm-device "/dev/dri/amd-igpu-render"
     // Empty = honor for all apps
     honor-xdg-activation-with-invalid-serial
 }

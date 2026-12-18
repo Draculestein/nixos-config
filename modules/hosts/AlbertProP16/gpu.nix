@@ -46,12 +46,16 @@
       "nvidia.NVreg_TemporaryFilePath=/var/tmp"
       "amdgpu.dcdebugmask=0x10"
     ];
+    # Stable render-node path for niri's render-drm-device. card*/renderD*
+    # numbers swap between boots depending on driver load order. Match the
+    # render node, not card*: simpledrm's boot framebuffer also registers a
+    # card* under 0000:66:00.0 and could claim the link.
     services.udev.extraRules = ''
-      KERNEL=="card*", \
+      KERNEL=="renderD*", \
       KERNELS=="0000:66:00.0", \
       SUBSYSTEM=="drm", \
       SUBSYSTEMS=="pci", \
-      SYMLINK+="dri/amd-igpu"
+      SYMLINK+="dri/amd-igpu-render"
     '';
 
   };
