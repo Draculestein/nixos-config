@@ -306,6 +306,43 @@
         "type": "github"
       }
     },
+    "herdr-annotator": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797459342,
+        "narHash": "sha256-p+7GRaLPi1E3+tgL+/6Lsg/hBLXPcdtqQwjBkRVp1tk=",
+        "owner": "jakub-tucek",
+        "repo": "herdr-annotator",
+        "rev": "a3f8555e48a8e37f9ab7b36483fb0534487c69a5",
+        "type": "github"
+      },
+      "original": {
+        "owner": "jakub-tucek",
+        "repo": "herdr-annotator",
+        "type": "github"
+      }
+    },
+    "herdr-foreman": {
+      "inputs": {
+        "herdr-annotator": "herdr-annotator",
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797634742,
+        "narHash": "sha256-ihHl3HUZOlet+zWYyCIUwcDA8T2IAjcHJ7TD0cpyn7U=",
+        "owner": "Draculestein",
+        "repo": "herdr-foreman",
+        "rev": "2aaa9d5b37017b90c46936b657e80556e0be2fcc",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Draculestein",
+        "repo": "herdr-foreman",
+        "type": "github"
+      }
+    },
     "home-manager": {
       "inputs": {
         "nixpkgs": [
@@ -783,6 +820,7 @@
         "flake-file": "flake-file",
         "flake-parts": "flake-parts",
         "herdr": "herdr",
+        "herdr-foreman": "herdr-foreman",
         "home-manager": "home-manager",
         "home-manager-stable": "home-manager-stable",
         "import-tree": "import-tree",

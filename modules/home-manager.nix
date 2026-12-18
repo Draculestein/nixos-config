@@ -24,6 +24,8 @@
 
   den.aspects.homeManager.homeManager = { config, ... }: {
     targets.genericLinux.enable = true;
+    # NixOS provides /run/opengl-driver (hardware.graphics); HM's non-NixOS driver setup would replace it.
+    targets.genericLinux.gpu.enable = false;
     xdg.mime.enable = true;
     xdg.systemDirs.data = [ "${config.home.homeDirectory}/.nix-profile/share/applications" ];
 
