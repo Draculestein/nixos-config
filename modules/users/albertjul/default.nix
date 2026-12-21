@@ -164,7 +164,6 @@
           popsicle
           slack
           zoom-us
-          awakened-poe-trade
           winboat
           # freecad
         ];
