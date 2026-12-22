@@ -65,9 +65,11 @@
             # Default streams include proc_id, which makes a new stream per
             # restarted daemon; per host and program is enough.
             ''-syslog.streamFields.tcp=["hostname","app_name"]''
-            ''-syslog.streamFields.udp=["hostname","app_name"]''
-            # UDP senders are small devices (APs, switches) whose RFC3164
-            # timestamps lack a year and drift when their NTP fails.
+            # UDP senders are small devices (APs, switches): BusyBox syslogd
+            # omits the hostname, so the sender IP identifies them, and their
+            # RFC3164 timestamps lack a year and drift when their NTP fails.
+            ''-syslog.streamFields.udp=["hostname","app_name","remote_ip"]''
+            "-syslog.useRemoteIP.udp=true"
             "-syslog.useLocalTimestamp.udp=true"
           ];
         };
