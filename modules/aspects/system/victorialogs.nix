@@ -66,6 +66,9 @@
             # restarted daemon; per host and program is enough.
             ''-syslog.streamFields.tcp=["hostname","app_name"]''
             ''-syslog.streamFields.udp=["hostname","app_name"]''
+            # UDP senders are small devices (APs, switches) whose RFC3164
+            # timestamps lack a year and drift when their NTP fails.
+            "-syslog.useLocalTimestamp.udp=true"
           ];
         };
 
