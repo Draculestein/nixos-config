@@ -330,11 +330,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797870144,
-        "narHash": "sha256-GCjpVvERuTMC7i9eoESASxBcZEQXdkuh1u+b9ERmz5I=",
+        "lastModified": 1797975341,
+        "narHash": "sha256-e4iPL7pVGQjPInmjMYU8Efq42mw20c/dV6BL21/VPdc=",
         "owner": "Draculestein",
         "repo": "herdr-foreman",
-        "rev": "19e4837239893be0ae193d7e94914d0de8d15d05",
+        "rev": "702a993e9d8d48709a7f86122d9933499b9fd78b",
         "type": "github"
       },
       "original": {
