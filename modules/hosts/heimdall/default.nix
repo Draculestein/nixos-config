@@ -59,6 +59,9 @@ in
           # Nixpkgs' default follows the stable LTS kernel, not linuxPackages_latest.
           kernelPackages = pkgs.linuxPackages;
           zfs.forceImportRoot = false;
+          # Cap the ARC at 1.5 GiB (~10% of RAM); the guests need the rest and
+          # the OpenZFS default would let it grow to nearly all of it.
+          kernelParams = [ "zfs.zfs_arc_max=1610612736" ];
         };
 
         nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
