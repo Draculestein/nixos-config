@@ -71,6 +71,16 @@ output "HP Inc. HP M24h 3CM3120S60" {
     transform "90"
 }
 
+// The same HP M24h behind the UGreen DP-to-HDMI adapter: its EDID can't be read
+// reliably, so a placeholder identity shows up instead. The three spaces are
+// intentional (the model name is a single space).
+output "PNP(@@@)   0x00000001" {
+    scale 1.0
+    mode "1920x1080@60.000"
+    position x=-1080 y=0
+    transform "90"
+}
+
 layout {
     gaps 10
     background-color "transparent"
