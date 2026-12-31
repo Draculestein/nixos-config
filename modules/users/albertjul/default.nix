@@ -133,12 +133,12 @@
           gnome-disk-utility
           nautilus
           sushi
-          image-roll
+          loupe
           vlc
           firefox
           onlyoffice-desktopeditors
           libreoffice
-          kdePackages.okular
+          papers
           desktop-file-utils
           gnome-tweaks
           nixpkgs-fmt
